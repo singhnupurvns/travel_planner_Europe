@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EuroEase - Premium European Travel Planner</title>
+    <!-- Leaflet CSS for maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Custom CSS Styling -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- Header / Nav bar -->
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon">🌍</div>
+            <div class="logo-text">Euro<span>Ease</span></div>
+        </div>
+        <div style="font-size: 14px; font-weight: 500; color: var(--text-secondary);">
+            Europe Travel Planner
+        </div>
+    </header>
+
+    <!-- App Main Container -->
+    <div class="app-container">
+        
+        <!-- Sidebar Input Form -->
+        <aside class="glass-panel sidebar-panel">
+            <div>
+                <h2>Plan Your Escape</h2>
+                <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">
+                    Enter your trip details to generate a customized travel guide, itinerary, packing suggestions, and local transport plan.
+                </p>
+            </div>
+
+            <form id="travel-planner-form" onsubmit="event.preventDefault();">
+                <!-- Residing Country -->
+                <div class="form-group">
+                    <label for="residing-country">Residing Country</label>
+                    <select id="residing-country" class="form-select" required>
+                        <option value="germany">Germany 🇩🇪</option>
+                        <option value="denmark">Denmark 🇩🇰</option>
+                        <option value="sweden">Sweden 🇸🇪</option>
+                        <option value="france">France 🇫🇷</option>
+                        <option value="italy">Italy 🇮🇹</option>
+                        <option value="uk">United Kingdom 🇬🇧</option>
+                        <option value="india">India 🇮🇳</option>
+                    </select>
+                </div>
+
+                <!-- Destination City -->
+                <div class="form-group">
+                    <label for="destination-city">Your Destination</label>
+                    <select id="destination-city" class="form-select" required>
+                        <option value="copenhagen">Copenhagen, Denmark 🇩🇰</option>
+                        <option value="paris">Paris, France 🇫🇷</option>
+                        <option value="rome">Rome, Italy 🇮🇹</option>
+                        <option value="berlin">Berlin, Germany 🇩🇪</option>
+                        <option value="london">London, United Kingdom 🇬🇧</option>
+                        <option value="stockholm">Stockholm, Sweden 🇸🇪</option>
+                    </select>
+                </div>
+
+                <!-- Duration in days -->
+                <div class="form-group">
+                    <label for="travel-duration">Travel Duration (Days)</label>
+                    <input type="number" id="travel-duration" class="form-input" min="1" max="30" value="3" required>
+                </div>
+
+                <!-- Budget Level -->
+                <div class="form-group">
+                    <label for="budget-level">Budget Level</label>
+                    <select id="budget-level" class="form-select" required>
+                        <option value="medium">Medium / Moderate</option>
+                        <option value="low">Budget Friendly</option>
+                        <option value="high">Premium / Luxury</option>
+                    </select>
+                </div>
+
+                <!-- Sights Type Preference -->
+                <div class="form-group">
+                    <label for="places-preference">Places to Visit</label>
+                    <select id="places-preference" class="form-select" required>
+                        <option value="all">All Sights & Theme Parks</option>
+                        <option value="historical">Historical Places (Short Summary)</option>
+                        <option value="amusement">Amusement Parks & Modern Sights</option>
+                    </select>
+                </div>
+
+                <!-- Voice/Chat option -->
+                <div class="form-group">
+                    <label for="voice-chat-mode">Assistant Mode</label>
+                    <select id="voice-chat-mode" class="form-select" required>
+                        <option value="chat">Chat / Text Mode</option>
+                        <option value="voice">Voice Assistant Mode</option>
+                    </select>
+                </div>
+
+                <!-- Language preference -->
+                <div class="form-group">
+                    <label for="language-preference">Preferred Language</label>
+                    <select id="language-preference" class="form-select" required>
+                        <option value="english">English</option>
+                        <option value="hindi">Hindi (हिंदी)</option>
+                        <option value="dansk">Dansk (Danish)</option>
+                        <option value="swedish">Svenska (Swedish)</option>
+                        <option value="german">Deutsch (German)</option>
+                        <option value="spanish">Español (Spanish)</option>
+                        <option value="french">Français (French)</option>
+                    </select>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" id="btn-generate-plan" class="btn-primary" style="width: 100%;">
+                    <span>Generate EuroPass Plan</span> 🚀
+                </button>
+            </form>
+        </aside>
+
+        <!-- Right Side Dashboard Panel -->
+        <main class="glass-panel dashboard-panel">
+            
+            <!-- Welcome View (Default before submission) -->
+            <div id="welcome-view" class="welcome-state">
+                <div class="welcome-icon">✈️</div>
+                <h2>Explore Europe with Ease</h2>
+                <p>
+                    Select your residing country and destination on the left, then click generate. 
+                    We'll provide weather forecasts, custom packing guides, transit ticket recommendations, cash guides, and an interactive map helper.
+                </p>
+            </div>
+
+            <!-- Active Dashboard Content View (Hidden by default) -->
+            <div id="dashboard-content-view" style="display: none;">
+                
+                <!-- Destination Info Banner -->
+                <div class="dest-banner">
+                    <div class="dest-title">
+                        <span id="dest-banner-subtitle" class="dest-subtitle">Denmark</span>
+                        <h1 id="dest-banner-title">Copenhagen</h1>
+                    </div>
+                    <div class="dest-badge">
+                        <span>Currency:</span>
+                        <strong id="dest-banner-currency">DKK (kr.)</strong>
+                    </div>
+                </div>
+
+                <!-- Tab Headers -->
+                <div class="dashboard-tabs">
+                    <button class="tab-btn active" data-tab="guide-tab" id="btn-tab-guide">🗺️ Map & Guide</button>
+                    <button class="tab-btn" data-tab="sightseeing-tab" id="btn-tab-sights">🏛️ Sightseeing</button>
+                    <button class="tab-btn" data-tab="weather-tab" id="btn-tab-weather">🌤️ Weather & Packing</button>
+                    <button class="tab-btn" data-tab="transit-tab" id="btn-tab-transit">🎫 Local Transit</button>
+                    <button class="tab-btn" data-tab="finance-tab" id="btn-tab-finance">💶 Card & Cash</button>
+                    <button class="tab-btn" data-tab="assistant-tab" id="btn-tab-assistant">💬 Local Guide AI</button>
+                </div>
+
+                <!-- Tab Panels -->
+                <div style="margin-top: 24px;">
+
+                    <!-- TAB 1: Map & Guide -->
+                    <section id="guide-tab" class="tab-content active">
+                        <div class="guide-layout">
+                            <div id="map-container"></div>
+                            
+                            <div class="guide-sidebar custom-scrollbar" id="guide-listings">
+                                <!-- Famous Foods Section -->
+                                <div class="guide-category-title">Local Food Specialities</div>
+                                <div id="famous-foods-card" style="background:var(--bg-glass); border:1px solid var(--border-glass); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:15px; font-size:13px; line-height:1.5; color:var(--text-secondary);">
+                                    <ul id="famous-foods-list" style="padding-left:15px; margin:0;">
+                                        <!-- Dynamically loaded -->
+                                    </ul>
+                                </div>
+
+                                <!-- Guide places will be loaded here dynamically -->
+                                <div class="guide-category-title">Hotels & Stays</div>
+                                <div id="hotels-list"></div>
+
+                                <div class="guide-category-title" style="margin-top: 15px;">Food & Drinks</div>
+                                <div id="food-list"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- TAB 2: Sightseeing -->
+                    <section id="sightseeing-tab" class="tab-content">
+                        <div style="margin-bottom: 16px;">
+                            <h2 style="font-family: var(--font-outfit); font-size: 20px; font-weight: 700;">Places to Visit</h2>
+                            <p style="font-size: 13px; color: var(--text-secondary);">
+                                Curated sights matching your sightseeing preference. Tap a card to explore the full historical details.
+                            </p>
+                        </div>
+                        <div class="sights-list" id="sightseeing-list-container">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </section>
+
+                    <!-- TAB 3: Weather & Packing -->
+                    <section id="weather-tab" class="tab-content">
+                        <div class="weather-panel-layout">
+                            <!-- Weather Widget -->
+                            <div class="weather-widget">
+                                <div class="weather-icon-large" id="weather-display-icon">☀️</div>
+                                <div class="weather-temp" id="weather-display-temp">--°C</div>
+                                <div class="weather-desc" id="weather-display-desc">Loading Weather...</div>
+                                <div class="weather-meta">
+                                    <div class="weather-meta-item">
+                                        <span class="weather-meta-val" id="weather-wind">-- km/h</span>
+                                        <span>Wind</span>
+                                    </div>
+                                    <div class="weather-meta-item">
+                                        <span class="weather-meta-val" id="weather-humidity">--%</span>
+                                        <span>Humidity</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Packing Assistant -->
+                            <div class="packing-panel">
+                                <h3>Smart Packing Advisor</h3>
+                                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px;">
+                                    Based on the current weather forecast at your destination, we recommend bringing:
+                                </p>
+                                <div class="packing-checklist" id="packing-checklist-container">
+                                    <!-- Dynamic Packing Checklist Checkboxes -->
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- TAB 4: Local Transit -->
+                    <section id="transit-tab" class="tab-content">
+                        <div class="transit-layout">
+                            <div class="ticket-grid" id="transit-tickets-container">
+                                <!-- Dynamically loaded ticket cards -->
+                            </div>
+                            
+                            <div class="transit-info-card">
+                                <h3 id="transit-system-title">Local Transit Guide</h3>
+                                <div class="transit-info-row">
+                                    <div class="transit-info-bullet">✓</div>
+                                    <div id="transit-main-info-text">Fares and systems calculated from official local metropolitan agencies.</div>
+                                </div>
+                                <div class="transit-info-row">
+                                    <div class="transit-info-bullet">✓</div>
+                                    <div><strong>Family Convenience:</strong> Travel cards frequently permit child travel for free. Check passenger terms on the cards.</div>
+                                </div>
+                                <div class="transit-info-row">
+                                    <div class="transit-info-bullet">✓</div>
+                                    <div><strong>Pass Validation:</strong> Please validate physical tickets or cards before boarding or crossing security lines to prevent heavy compliance penalties.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- TAB 5: Card & Cash -->
+                    <section id="finance-tab" class="tab-content">
+                        <div class="finance-layout">
+                            
+                            <div class="cash-card">
+                                <div class="cash-card-icon">💶</div>
+                                <div class="cash-card-title">Recommended Cash to Carry</div>
+                                <div class="cash-card-value" id="cash-value-local">0 kr.</div>
+                                <div class="cash-card-sub">
+                                    Equivalent to <span class="cash-card-substrong" id="cash-value-eur">€0</span> for <span id="cash-days-count">3</span> days
+                                </div>
+                                <div class="exchange-rate-box" id="finance-exchange-rate">
+                                    Exchange Rate: 1 EUR = -- DKK
+                                </div>
+                            </div>
+
+                            <div class="currency-pref-card">
+                                <div class="pref-badge-row">
+                                    <span class="currency-pref-title">Payment Profile</span>
+                                    <span id="payment-badge" class="pref-indicator-badge pref-card-accepted">Card Preferred</span>
+                                </div>
+                                <div class="currency-pref-text" id="currency-pref-details">
+                                    Payment style information for the destination.
+                                </div>
+                                <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5; border-top: 1px solid var(--border-glass); padding-top: 12px;">
+                                    💡 <strong>Tip:</strong> European cities heavily accept Visa and Mastercard. If residing in the Eurozone, you won't face conversion charges at ATM terminals.
+                                </div>
+                            </div>
+
+                        </div>
+                    </section>
+
+                    <!-- TAB 6: Local Guide Assistant -->
+                    <section id="assistant-tab" class="tab-content">
+                        <div class="assistant-layout">
+                            
+                            <div class="assistant-header">
+                                <div class="assistant-header-title">
+                                    <div class="assistant-pulse"></div>
+                                    <span id="assistant-guide-title">Local Travel Guide</span>
+                                </div>
+                                <div class="assistant-options">
+                                    <!-- Microphone indicator status -->
+                                    <div class="voice-status-indicator" id="voice-indicator">
+                                        <span>🎤 Listening...</span>
+                                    </div>
+                                    <!-- Speech out-loud button toggler -->
+                                    <button class="assistant-speech-btn" id="btn-toggle-speech" title="Toggle Voice Output Speak-Back">
+                                        🔊
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Chat bubbles history container -->
+                            <div class="chat-history custom-scrollbar" id="chat-messages-container">
+                                <div class="chat-message bot">
+                                    Hello! Choose a travel destination on the left and submit to start discussing tips and sights with me.
+                                </div>
+                            </div>
+
+                            <!-- User Input footer -->
+                            <div class="chat-input-bar">
+                                <!-- Microphone speech input button -->
+                                <button class="assistant-speech-btn" id="btn-mic-input" title="Speak to assistant (requires mic permissions)">
+                                    🎙️
+                                </button>
+                                <input type="text" id="chat-user-input" class="chat-input" placeholder="Ask about weather, transport passes, or sights...">
+                                <button id="btn-chat-send" class="chat-send-btn">
+                                    ➔
+                                </button>
+                            </div>
+
+                        </div>
+                    </section>
+
+                </div>
+
+            </div>
+
+        </main>
+        
+    </div>
+
+    <!-- Leaflet Map Script -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" 
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Frontend JS app logic -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
